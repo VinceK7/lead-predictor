@@ -39,4 +39,4 @@ The chart distributes total revenue across January–June using a fixed illustra
 - `style.css` — responsive dark glassmorphism theme, chart, and control styling.
 - `script.js` — validation, funnel calculations, locale-aware formatting, progress bars, and chart rendering.
 
-The interface supports English, Bulgarian, and Spanish text and number formatting, and USD, EUR, GBP, and CAD currency formatting. Changing the language translates the dashboard and updates the locale used for numbers and currency.
+The interface supports English, Bulgarian, Spanish, and Japanese text and number formatting, and USD, EUR, GBP, and CAD currency formatting. Changing the language translates the dashboard and updates the locale used for numbers and currency.
