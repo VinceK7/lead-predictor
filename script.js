@@ -673,15 +673,18 @@ const initFinancialObjects = () => {
   const vertexShaderSource = `
     attribute vec3 aPosition;
     attribute vec3 aNormal;
+    attribute vec2 aTexCoord;
     uniform mat4 uMvp;
     uniform mat4 uModel;
     varying vec3 vNormal;
     varying vec3 vWorldPosition;
+    varying vec2 vTexCoord;
 
     void main() {
       vec4 worldPosition = uModel * vec4(aPosition, 1.0);
       vWorldPosition = worldPosition.xyz;
       vNormal = normalize(mat3(uModel) * aNormal);
+      vTexCoord = aTexCoord;
       gl_Position = uMvp * vec4(aPosition, 1.0);
     }
   `;
@@ -690,16 +693,29 @@ const initFinancialObjects = () => {
     precision mediump float;
     uniform vec3 uColor;
     uniform vec3 uLightDirection;
+    uniform sampler2D uTexture;
+    uniform float uUseTexture;
     varying vec3 vNormal;
     varying vec3 vWorldPosition;
+    varying vec2 vTexCoord;
 
     void main() {
       vec3 normal = normalize(vNormal);
       vec3 light = normalize(uLightDirection);
       float diffuse = max(dot(normal, light), 0.0);
       float rim = pow(1.0 - max(dot(normal, normalize(vec3(0.0, 0.0, 1.0))), 0.0), 2.0);
-      vec3 color = uColor * (0.38 + diffuse * 0.62) + rim * uColor * 0.32;
-      gl_FragColor = vec4(color, 0.96);
+      vec3 viewDirection = normalize(-vWorldPosition);
+      vec3 halfDirection = normalize(light + viewDirection);
+      float specular = pow(max(dot(normal, halfDirection), 0.0), 24.0);
+      vec3 color = uColor * (0.38 + diffuse * 0.62) + rim * uColor * 0.32 + specular * 0.45;
+      if (uUseTexture > 0.5) {
+        vec4 symbol = texture2D(uTexture, vTexCoord);
+        if (symbol.a < 0.05) discard;
+        vec3 symbolColor = symbol.rgb * vec3(0.78, 0.96, 0.9) * (0.72 + diffuse * 0.28);
+        gl_FragColor = vec4(symbolColor + specular * 0.35, symbol.a);
+      } else {
+        gl_FragColor = vec4(color, 0.96);
+      }
     }
   `;
 
@@ -727,14 +743,19 @@ const initFinancialObjects = () => {
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
   gl.cullFace(gl.BACK);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(0, 0, 0, 0);
 
   const positionLocation = gl.getAttribLocation(program, "aPosition");
   const normalLocation = gl.getAttribLocation(program, "aNormal");
+  const texCoordLocation = gl.getAttribLocation(program, "aTexCoord");
   const mvpLocation = gl.getUniformLocation(program, "uMvp");
   const modelLocation = gl.getUniformLocation(program, "uModel");
   const colorLocation = gl.getUniformLocation(program, "uColor");
   const lightLocation = gl.getUniformLocation(program, "uLightDirection");
+  const textureLocation = gl.getUniformLocation(program, "uTexture");
+  const useTextureLocation = gl.getUniformLocation(program, "uUseTexture");
 
   const mat4Identity = () => [
     1, 0, 0, 0,
@@ -815,63 +836,39 @@ const initFinancialObjects = () => {
     ]);
   };
 
-  const createCube = () => {
-    const faces = [
-      [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1], [0, 0, 1]],
-      [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1], [0, 0, -1]],
-      [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1], [-1, 0, 0]],
-      [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1], [1, 0, 0]],
-      [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1], [0, 1, 0]],
-      [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1], [0, -1, 0]],
-    ];
+  const createCoinBody = (segments = 40) => {
     const positions = [];
     const normals = [];
-    faces.forEach((face) => {
-      const indices = [0, 1, 2, 0, 2, 3];
-      indices.forEach((index) => {
-        positions.push(...face[index]);
-        normals.push(...face[4]);
+    const frontZ = 0.14;
+    const backZ = -0.14;
+    const pushTriangle = (vertices, normal) => {
+      vertices.forEach((vertex) => {
+        positions.push(...vertex);
+        normals.push(...normal);
       });
-    });
-    return { positions: new Float32Array(positions), normals: new Float32Array(normals), count: positions.length / 3 };
-  };
+    };
 
-  const createTorus = (majorSegments = 24, minorSegments = 8) => {
-    const positions = [];
-    const normals = [];
-    for (let major = 0; major < majorSegments; major += 1) {
-      const majorAngle = (major / majorSegments) * Math.PI * 2;
-      const nextMajorAngle = ((major + 1) / majorSegments) * Math.PI * 2;
-      for (let minor = 0; minor < minorSegments; minor += 1) {
-        const minorAngle = (minor / minorSegments) * Math.PI * 2;
-        const nextMinorAngle = ((minor + 1) / minorSegments) * Math.PI * 2;
-        const point = (u, v) => {
-          const ring = 0.68 + 0.22 * Math.cos(v);
-          return [
-            ring * Math.cos(u),
-            ring * Math.sin(u),
-            0.22 * Math.sin(v),
-          ];
-        };
-        const normal = (u, v) => [
-          Math.cos(u) * Math.cos(v),
-          Math.sin(u) * Math.cos(v),
-          Math.sin(v),
-        ];
-        const quad = [
-          [majorAngle, minorAngle],
-          [nextMajorAngle, minorAngle],
-          [nextMajorAngle, nextMinorAngle],
-          [majorAngle, nextMinorAngle],
-        ];
-        [0, 1, 2, 0, 2, 3].forEach((index) => {
-          const [u, v] = quad[index];
-          positions.push(...point(u, v));
-          normals.push(...normal(u, v));
-        });
-      }
+    for (let segment = 0; segment < segments; segment += 1) {
+      const start = (segment / segments) * Math.PI * 2;
+      const end = ((segment + 1) / segments) * Math.PI * 2;
+      const frontStart = [Math.cos(start), Math.sin(start), frontZ];
+      const frontEnd = [Math.cos(end), Math.sin(end), frontZ];
+      const backStart = [Math.cos(start), Math.sin(start), backZ];
+      const backEnd = [Math.cos(end), Math.sin(end), backZ];
+
+      pushTriangle([[0, 0, frontZ], frontStart, frontEnd], [0, 0, 1]);
+      pushTriangle([[0, 0, backZ], backEnd, backStart], [0, 0, -1]);
+
+      const middle = (start + end) / 2;
+      const sideNormal = [Math.cos(middle), Math.sin(middle), 0];
+      pushTriangle([backStart, backEnd, frontEnd], sideNormal);
+      pushTriangle([backStart, frontEnd, frontStart], sideNormal);
     }
-    return { positions: new Float32Array(positions), normals: new Float32Array(normals), count: positions.length / 3 };
+    return {
+      positions: new Float32Array(positions),
+      normals: new Float32Array(normals),
+      count: positions.length / 3,
+    };
   };
 
   const uploadMesh = (mesh) => {
@@ -886,10 +883,105 @@ const initFinancialObjects = () => {
     return { positionBuffer, normalBuffer, count: mesh.count };
   };
 
-  const cube = uploadMesh(createCube());
-  const torus = uploadMesh(createTorus());
+  const coinBody = uploadMesh(createCoinBody());
+
+  const createSymbolPlane = (backface = false) => {
+    const positions = backface
+      ? [
+          -0.94, -0.94, 0,
+          -0.94, 0.94, 0,
+          0.94, 0.94, 0,
+          -0.94, -0.94, 0,
+          0.94, 0.94, 0,
+          0.94, -0.94, 0,
+        ]
+      : [
+          -0.94, -0.94, 0,
+          0.94, -0.94, 0,
+          0.94, 0.94, 0,
+          -0.94, -0.94, 0,
+          0.94, 0.94, 0,
+          -0.94, 0.94, 0,
+        ];
+    const normals = Array(6).fill([0, 0, backface ? -1 : 1]).flat();
+    const texCoords = backface
+      ? [
+          0, 0,
+          0, 1,
+          1, 1,
+          0, 0,
+          1, 1,
+          1, 0,
+        ]
+      : [
+          0, 0,
+          1, 0,
+          1, 1,
+          0, 0,
+          1, 1,
+          0, 1,
+        ];
+    const symbolPlane = uploadMesh({
+      positions: new Float32Array(positions),
+      normals: new Float32Array(normals),
+      count: positions.length / 3,
+    });
+    const texCoordBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, texCoordBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(texCoords), gl.STATIC_DRAW);
+    symbolPlane.texCoordBuffer = texCoordBuffer;
+    return symbolPlane;
+  };
+
+  const createSymbolTexture = (symbol) => {
+    const textureCanvas = document.createElement("canvas");
+    textureCanvas.width = 256;
+    textureCanvas.height = 256;
+    const context = textureCanvas.getContext("2d");
+    context.clearRect(0, 0, 256, 256);
+    context.fillStyle = "rgba(0, 0, 0, 0)";
+    context.fillRect(0, 0, 256, 256);
+    context.strokeStyle = "#FFFFFF";
+    context.lineWidth = 9;
+    context.beginPath();
+    context.arc(128, 128, 112, 0, Math.PI * 2);
+    context.stroke();
+    context.fillStyle = "#FFFFFF";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.font = "800 132px Plus Jakarta Sans, Arial";
+    context.fillText(symbol, 128, 132);
+
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textureCanvas);
+    return texture;
+  };
+
+  const frontSymbolPlane = createSymbolPlane();
+  const backSymbolPlane = createSymbolPlane(true);
+  const currencyTexture = createSymbolTexture("$");
+  const percentageTexture = createSymbolTexture("%");
+  const trendTexture = createSymbolTexture("↗");
+  const randomSpinSpeed = (minimum, maximum) =>
+    (Math.random() < 0.5 ? -1 : 1) * (minimum + Math.random() * (maximum - minimum));
+  const coinMotions = Array.from({ length: 3 }, () => ({
+    phaseX: (Math.random() - 0.5) * 0.3,
+    phaseY: (Math.random() - 0.5) * 0.3,
+    phaseZ: (Math.random() - 0.5) * 0.3,
+    speedX: randomSpinSpeed(0.18, 0.42),
+    speedY: randomSpinSpeed(0.35, 0.68),
+    speedZ: randomSpinSpeed(0.15, 0.4),
+    bobPhase: Math.random() * Math.PI * 2,
+  }));
 
   const drawMesh = (mesh, model, color) => {
+    gl.uniform1f(useTextureLocation, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.positionBuffer);
     gl.enableVertexAttribArray(positionLocation);
     gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 0, 0);
@@ -902,6 +994,37 @@ const initFinancialObjects = () => {
     gl.uniformMatrix4fv(mvpLocation, false, new Float32Array(mat4Multiply(projection, model)));
     gl.uniform3fv(colorLocation, new Float32Array(color));
     gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+  };
+
+  const drawSymbol = (mesh, texture, model, color) => {
+    gl.uniform1f(useTextureLocation, 1);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.positionBuffer);
+    gl.enableVertexAttribArray(positionLocation);
+    gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normalBuffer);
+    gl.enableVertexAttribArray(normalLocation);
+    gl.vertexAttribPointer(normalLocation, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.texCoordBuffer);
+    gl.enableVertexAttribArray(texCoordLocation);
+    gl.vertexAttribPointer(texCoordLocation, 2, gl.FLOAT, false, 0, 0);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.uniform1i(textureLocation, 0);
+    gl.uniformMatrix4fv(modelLocation, false, new Float32Array(model));
+    gl.uniformMatrix4fv(mvpLocation, false, new Float32Array(mat4Multiply(projection, model)));
+    gl.uniform3fv(colorLocation, new Float32Array(color));
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+  };
+
+  const drawFinancialCoin = (texture, model, color) => {
+    drawMesh(coinBody, model, color);
+    const frontModel = mat4Translate(model, 0, 0, 0.148);
+    const backModel = mat4Translate(model, 0, 0, -0.148);
+    drawSymbol(frontSymbolPlane, texture, frontModel, color);
+    drawSymbol(backSymbolPlane, texture, backModel, color);
   };
 
   let projection = mat4Identity();
@@ -928,38 +1051,28 @@ const initFinancialObjects = () => {
   resize();
   gl.uniform3fv(lightLocation, new Float32Array([0.45, 0.8, 1.0]));
 
+  const renderCoin = (texture, color, position, motion, time) => {
+    let model = mat4Identity();
+    model = mat4Translate(
+      model,
+      position,
+      Math.sin(time * 0.7 + motion.bobPhase) * 0.08,
+      -6.0,
+    );
+    model = mat4RotateX(model, motion.phaseX + time * motion.speedX);
+    model = mat4RotateY(model, motion.phaseY + time * motion.speedY);
+    model = mat4RotateZ(model, motion.phaseZ + time * motion.speedZ);
+    model = mat4Scale(model, 0.68, 0.68, 0.68);
+    drawFinancialCoin(texture, model, color);
+  };
+
   const render = (timestamp = 0) => {
     resize();
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const time = reduceMotion ? 0.8 : timestamp * 0.001;
-
-    let coin = mat4Identity();
-    coin = mat4Translate(coin, -1.05, -0.05, -5.7);
-    coin = mat4RotateY(coin, time * 0.9);
-    coin = mat4RotateZ(coin, -0.18);
-    coin = mat4RotateX(coin, 1.18);
-    coin = mat4Scale(coin, 0.75, 0.75, 0.75);
-    drawMesh(torus, coin, [0.06, 0.74, 0.52]);
-
-    let bars = mat4Identity();
-    bars = mat4Translate(bars, 0.1, -0.36, -5.7);
-    bars = mat4RotateY(bars, time * 0.35);
-    bars = mat4Scale(bars, 0.28, 0.62, 0.28);
-    drawMesh(cube, bars, [0.04, 0.71, 0.83]);
-
-    let barsTwo = mat4Identity();
-    barsTwo = mat4Translate(barsTwo, 0.55, -0.2, -5.68);
-    barsTwo = mat4RotateY(barsTwo, time * 0.35);
-    barsTwo = mat4Scale(barsTwo, 0.28, 0.88, 0.28);
-    drawMesh(cube, barsTwo, [0.61, 0.55, 1.0]);
-
-    let coinTwo = mat4Identity();
-    coinTwo = mat4Translate(coinTwo, 1.15, 0.18, -5.9);
-    coinTwo = mat4RotateY(coinTwo, -time * 0.65);
-    coinTwo = mat4RotateZ(coinTwo, 0.12);
-    coinTwo = mat4RotateX(coinTwo, 1.35);
-    coinTwo = mat4Scale(coinTwo, 0.55, 0.55, 0.55);
-    drawMesh(torus, coinTwo, [0.18, 0.74, 0.63]);
+    renderCoin(currencyTexture, [0.32, 0.96, 0.72], -1.28, coinMotions[0], time);
+    renderCoin(percentageTexture, [0.24, 0.78, 0.92], 0, coinMotions[1], time);
+    renderCoin(trendTexture, [0.62, 0.55, 1.0], 1.28, coinMotions[2], time);
 
     if (!reduceMotion) {
       requestAnimationFrame(render);
