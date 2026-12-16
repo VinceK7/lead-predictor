@@ -30,6 +30,7 @@ const localeByLanguage = {
   en: "en-US",
   bg: "bg-BG",
   es: "es-ES",
+  ja: "ja-JP",
 };
 
 const translations = {
@@ -143,6 +144,43 @@ const translations = {
     ofLeads: "de los clientes potenciales",
     lookingGood: "¡Muy bien!",
     insight: "Tu pronóstico se actualiza al ajustar los datos de la campaña.",
+  },
+  ja: {
+    workspace: "ワークスペース",
+    campaignSetup: "キャンペーン設定",
+    language: "言語",
+    currency: "通貨",
+    campaignDates: "キャンペーン期間",
+    startDate: "開始日",
+    endDate: "終了日",
+    totalRevenue: "総売上",
+    averageOrderValue: "平均注文額",
+    forecastReady: "予測を更新できます",
+    openAccountMenu: "アカウントメニューを開く",
+    forecast: "予測",
+    campaignOverview: "キャンペーン概要",
+    campaignTitle: "Q3成長キャンペーン",
+    campaignSubtitle: "重要な数値に基づいたパイプライン予測です。",
+    newCampaign: "新しいキャンペーン",
+    campaignPerformance: "キャンペーンの実績",
+    sixMonthBreakdown: "6か月の内訳",
+    lastSixMonths: "過去6か月",
+    revenue: "売上",
+    fineTune: "予測を調整",
+    responseRates: "反応率",
+    emailResponse: "メール反応率",
+    meetingConversion: "商談成立率",
+    atGlance: "概要",
+    pipelineMetrics: "パイプライン指標",
+    projectedFunnel: "予測されたキャンペーンファネル",
+    prospects: "見込み客",
+    leads: "リード",
+    customers: "顧客",
+    ofPipelineVolume: "パイプライン全体",
+    ofProspects: "見込み客に対する割合",
+    ofLeads: "リードに対する割合",
+    lookingGood: "順調です！",
+    insight: "キャンペーンの入力値を調整すると予測が更新されます。",
   },
 };
 
@@ -383,7 +421,9 @@ const clearResults = () => {
     ? "Разбивката на приходите за шест месеца не е налична, докато данните са валидни."
     : languageSelect.value === "es"
       ? "El desglose de ingresos de seis meses no está disponible hasta que los datos sean válidos."
-      : "Six-month revenue breakdown is unavailable until the inputs are valid.";
+      : languageSelect.value === "ja"
+        ? "入力値が有効になるまで、6か月の売上内訳は利用できません。"
+        : "Six-month revenue breakdown is unavailable until the inputs are valid.";
   chartContainer.setAttribute("aria-label", chartLabel);
 };
 
@@ -479,7 +519,9 @@ const renderMonthlyBreakdown = (totalRevenue, currencyFormatter) => {
     ? `Разбивка на приходите за шест месеца: ${summary}.`
     : languageSelect.value === "es"
       ? `Desglose de ingresos de seis meses: ${summary}.`
-      : `Six-month revenue breakdown: ${summary}.`;
+      : languageSelect.value === "ja"
+        ? `6か月の売上内訳: ${summary}`
+        : `Six-month revenue breakdown: ${summary}.`;
   chartContainer.setAttribute("aria-label", chartLabel);
 };
 
@@ -518,21 +560,27 @@ const updateDashboard = () => {
       ? "Общите приходи трябва да бъдат нула или положително число."
       : languageSelect.value === "es"
         ? "Los ingresos totales deben ser cero o un número positivo."
-        : "Total revenue must be entered as zero or a positive number.");
+        : languageSelect.value === "ja"
+          ? "総売上は0または正の数で入力してください。"
+          : "Total revenue must be entered as zero or a positive number.");
   }
   if (invalidAverageOrderValue) {
     errors.push(languageSelect.value === "bg"
       ? "Средната стойност на поръчката трябва да бъде положително число."
       : languageSelect.value === "es"
         ? "El valor promedio del pedido debe ser un número positivo."
-        : "Average order value must be a positive number.");
+        : languageSelect.value === "ja"
+          ? "平均注文額は正の数で入力してください。"
+          : "Average order value must be a positive number.");
   }
   if (invalidLeadResponseRate || invalidProspectResponseRate) {
     errors.push(languageSelect.value === "bg"
       ? "Процентите на отговор трябва да са между 1% и 100%."
       : languageSelect.value === "es"
         ? "Las tasas de respuesta deben estar entre 1% y 100%."
-        : "Response rates must be between 1% and 100%.");
+        : languageSelect.value === "ja"
+          ? "反応率は1%から100%の範囲で指定してください。"
+          : "Response rates must be between 1% and 100%.");
   }
 
   const locale = getLocale();
@@ -563,7 +611,9 @@ const updateDashboard = () => {
       ? "Тези стойности са твърде големи за точно изчисление."
       : languageSelect.value === "es"
         ? "Estos valores son demasiado grandes para calcularlos con precisión."
-        : "These values are too large to calculate accurately.";
+        : languageSelect.value === "ja"
+          ? "これらの値は大きすぎるため正確に計算できません。"
+          : "These values are too large to calculate accurately.";
     calculatorError.hidden = false;
     clearResults();
     return;
