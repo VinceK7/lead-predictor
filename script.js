@@ -28,9 +28,219 @@ if (!chartContainer || chartYAxisLabels.length !== 5) {
 
 const localeByLanguage = {
   en: "en-US",
+  bg: "bg-BG",
   es: "es-ES",
-  fr: "fr-FR",
-  de: "de-DE",
+};
+
+const translations = {
+  en: {
+    workspace: "Workspace",
+    campaignSetup: "Campaign setup",
+    language: "Language",
+    currency: "Currency",
+    campaignDates: "Campaign dates",
+    startDate: "Start date",
+    endDate: "End date",
+    totalRevenue: "Total revenue",
+    averageOrderValue: "Average order value",
+    forecastReady: "Forecast ready to update",
+    openAccountMenu: "Open account menu",
+    forecast: "Forecast",
+    campaignOverview: "Campaign overview",
+    campaignTitle: "Q3 Growth Campaign",
+    campaignSubtitle: "Your pipeline forecast, shaped around the numbers that matter.",
+    newCampaign: "New campaign",
+    campaignPerformance: "Campaign performance",
+    sixMonthBreakdown: "6-month breakdown",
+    lastSixMonths: "Last 6 months",
+    revenue: "Revenue",
+    fineTune: "Fine-tune your forecast",
+    responseRates: "Response rates",
+    emailResponse: "Email response rate",
+    meetingConversion: "Meeting conversion rate",
+    atGlance: "At a glance",
+    pipelineMetrics: "Pipeline metrics",
+    projectedFunnel: "Your projected campaign funnel",
+    prospects: "Prospects",
+    leads: "Leads",
+    customers: "Customers",
+    ofPipelineVolume: "of pipeline volume",
+    ofProspects: "of prospects",
+    ofLeads: "of leads",
+    lookingGood: "Looking good!",
+    insight: "Your pipeline forecast updates as you adjust campaign inputs.",
+  },
+  bg: {
+    workspace: "Работно пространство",
+    campaignSetup: "Настройка на кампания",
+    language: "Език",
+    currency: "Валута",
+    campaignDates: "Дати на кампанията",
+    startDate: "Начална дата",
+    endDate: "Крайна дата",
+    totalRevenue: "Общи приходи",
+    averageOrderValue: "Средна стойност на поръчката",
+    forecastReady: "Прогнозата е готова за актуализиране",
+    openAccountMenu: "Отвори менюто на профила",
+    forecast: "Прогноза",
+    campaignOverview: "Преглед на кампанията",
+    campaignTitle: "Кампания за растеж Q3",
+    campaignSubtitle: "Прогнозата за вашия pipeline, базирана на най-важните числа.",
+    newCampaign: "Нова кампания",
+    campaignPerformance: "Представяне на кампанията",
+    sixMonthBreakdown: "Разбивка за 6 месеца",
+    lastSixMonths: "Последните 6 месеца",
+    revenue: "Приходи",
+    fineTune: "Настройте прогнозата си",
+    responseRates: "Процент на отговор",
+    emailResponse: "Процент отговор на имейл",
+    meetingConversion: "Конверсия към среща",
+    atGlance: "Накратко",
+    pipelineMetrics: "Метрики на pipeline",
+    projectedFunnel: "Вашата прогнозна sales funnel",
+    prospects: "Потенциални клиенти",
+    leads: "Лийдове",
+    customers: "Клиенти",
+    ofPipelineVolume: "от обема на pipeline",
+    ofProspects: "от потенциалните клиенти",
+    ofLeads: "от лийдовете",
+    lookingGood: "Изглежда добре!",
+    insight: "Прогнозата се актуализира, когато променяте параметрите на кампанията.",
+  },
+  es: {
+    workspace: "Espacio de trabajo",
+    campaignSetup: "Configuración de campaña",
+    language: "Idioma",
+    currency: "Moneda",
+    campaignDates: "Fechas de la campaña",
+    startDate: "Fecha de inicio",
+    endDate: "Fecha de finalización",
+    totalRevenue: "Ingresos totales",
+    averageOrderValue: "Valor promedio del pedido",
+    forecastReady: "Pronóstico listo para actualizar",
+    openAccountMenu: "Abrir menú de la cuenta",
+    forecast: "Pronóstico",
+    campaignOverview: "Resumen de campaña",
+    campaignTitle: "Campaña de crecimiento del Q3",
+    campaignSubtitle: "Tu pronóstico de pipeline basado en las cifras que importan.",
+    newCampaign: "Nueva campaña",
+    campaignPerformance: "Rendimiento de campaña",
+    sixMonthBreakdown: "Desglose de 6 meses",
+    lastSixMonths: "Últimos 6 meses",
+    revenue: "Ingresos",
+    fineTune: "Ajusta tu pronóstico",
+    responseRates: "Tasas de respuesta",
+    emailResponse: "Tasa de respuesta por correo",
+    meetingConversion: "Conversión a reuniones",
+    atGlance: "De un vistazo",
+    pipelineMetrics: "Métricas del pipeline",
+    projectedFunnel: "Tu embudo de campaña proyectado",
+    prospects: "Prospectos",
+    leads: "Clientes potenciales",
+    customers: "Clientes",
+    ofPipelineVolume: "del volumen del pipeline",
+    ofProspects: "de los prospectos",
+    ofLeads: "de los clientes potenciales",
+    lookingGood: "¡Muy bien!",
+    insight: "Tu pronóstico se actualiza al ajustar los datos de la campaña.",
+  },
+};
+
+const textBySelector = {
+  en: {
+    ".sidebar--settings .eyebrow": "workspace",
+    "#settings-title": "campaignSetup",
+    'label[for="language"]': "language",
+    'label[for="currency"]': "currency",
+    ".date-fields legend": "campaignDates",
+    'label[for="start-date"]': "startDate",
+    'label[for="end-date"]': "endDate",
+    'label[for="total-revenue"]': "totalRevenue",
+    'label[for="average-order-value"]': "averageOrderValue",
+    ".sidebar__footer span:last-child": "forecastReady",
+    ".profile-button": null,
+    ".breadcrumb span:not([aria-hidden])": "workspace",
+    ".breadcrumb strong": "forecast",
+    ".campaign-header .eyebrow": "campaignOverview",
+    "#campaign-title": "campaignTitle",
+    ".campaign-header__subtitle": "campaignSubtitle",
+    ".button--primary": "newCampaign",
+    ".breakdown-card .eyebrow": "campaignPerformance",
+    "#breakdown-title": "sixMonthBreakdown",
+    ".breakdown-card .button--secondary": "lastSixMonths",
+    ".chart-legend > span": "revenue",
+    ".response-card .eyebrow": "fineTune",
+    "#response-title": "responseRates",
+    'label[for="email-response-rate"]': "emailResponse",
+    'label[for="meeting-response-rate"]': "meetingConversion",
+    ".sidebar--metrics .eyebrow": "atGlance",
+    "#metrics-title": "pipelineMetrics",
+    ".sidebar__description": "projectedFunnel",
+    "#prospects-title": "prospects",
+    "#leads-title": "leads",
+    "#customers-title": "customers",
+    ".metric-card:nth-of-type(1) .metric-caption": "ofPipelineVolume",
+    ".metric-card:nth-of-type(2) .metric-caption": "ofProspects",
+    ".metric-card:nth-of-type(3) .metric-caption": "ofLeads",
+    "#insight-title": "lookingGood",
+    ".insight-card p": "insight",
+  },
+};
+
+const applyLanguage = () => {
+  const language = languageSelect.value;
+  const copy = translations[language] || translations.en;
+
+  document.documentElement.lang = language;
+  const mapping = textBySelector.en;
+  Object.entries(mapping).forEach(([selector, key]) => {
+    if (!key) return;
+    document.querySelectorAll(selector).forEach((element) => {
+      if (selector === ".metric-card:nth-of-type(1) .metric-caption") {
+        const span = element.querySelector("span");
+        if (span) {
+          element.innerHTML = "";
+          element.append(span, ` ${copy[key]}`);
+        }
+        return;
+      }
+      if (selector === ".metric-card:nth-of-type(2) .metric-caption" ||
+          selector === ".metric-card:nth-of-type(3) .metric-caption") {
+        const span = element.querySelector("span");
+        if (span) {
+          element.innerHTML = "";
+          element.append(span, ` ${copy[key]}`);
+        }
+        return;
+      }
+      if (selector === ".button--primary") {
+        element.childNodes.forEach((node) => {
+          if (node.nodeType === Node.TEXT_NODE) node.textContent = "";
+        });
+        element.append(document.createTextNode(copy[key]));
+        return;
+      }
+      if (selector === ".breakdown-card .button--secondary") {
+        const arrow = element.querySelector("span");
+        element.childNodes.forEach((node) => {
+          if (node.nodeType === Node.TEXT_NODE) node.textContent = "";
+        });
+        element.insertBefore(document.createTextNode(copy[key]), arrow);
+        return;
+      }
+      if (selector === ".chart-legend > span") {
+        const dot = element.querySelector("i");
+        element.textContent = "";
+        if (dot) element.append(dot);
+        element.append(document.createTextNode(copy[key]));
+        return;
+      }
+      element.textContent = copy[key];
+    });
+  });
+
+  requiredElement("language").setAttribute("aria-label", copy.language);
+  document.querySelector(".profile-button").setAttribute("aria-label", copy.openAccountMenu);
 };
 
 const months = [
@@ -169,10 +379,12 @@ const clearResults = () => {
   chartYAxisLabels.forEach((label) => {
     label.textContent = "—";
   });
-  chartContainer.setAttribute(
-    "aria-label",
-    "Six-month revenue breakdown is unavailable until the inputs are valid.",
-  );
+  const chartLabel = languageSelect.value === "bg"
+    ? "Разбивката на приходите за шест месеца не е налична, докато данните са валидни."
+    : languageSelect.value === "es"
+      ? "El desglose de ingresos de seis meses no está disponible hasta que los datos sean válidos."
+      : "Six-month revenue breakdown is unavailable until the inputs are valid.";
+  chartContainer.setAttribute("aria-label", chartLabel);
 };
 
 const niceAxisMaximum = (maximumValue) => {
@@ -192,10 +404,16 @@ const niceAxisMaximum = (maximumValue) => {
 
 const renderMonthlyBreakdown = (totalRevenue, currencyFormatter) => {
   const weightTotal = months.reduce((sum, month) => sum + month.weight, 0);
-  const monthlyRevenue = months.map((month) => ({
-    ...month,
-    revenue: totalRevenue * (month.weight / weightTotal),
-  }));
+  const locale = getLocale();
+  const monthlyRevenue = months.map((month, index) => {
+    const date = new Date(2026, index, 1);
+    return {
+      ...month,
+      label: new Intl.DateTimeFormat(locale, { month: "short" }).format(date),
+      name: new Intl.DateTimeFormat(locale, { month: "long" }).format(date),
+      revenue: totalRevenue * (month.weight / weightTotal),
+    };
+  });
   const axisMaximum = niceAxisMaximum(
     Math.max(...monthlyRevenue.map((month) => month.revenue)),
   );
@@ -257,10 +475,16 @@ const renderMonthlyBreakdown = (totalRevenue, currencyFormatter) => {
         )}`,
     )
     .join(", ");
-  chartContainer.setAttribute("aria-label", `Six-month revenue breakdown: ${summary}.`);
+  const chartLabel = languageSelect.value === "bg"
+    ? `Разбивка на приходите за шест месеца: ${summary}.`
+    : languageSelect.value === "es"
+      ? `Desglose de ingresos de seis meses: ${summary}.`
+      : `Six-month revenue breakdown: ${summary}.`;
+  chartContainer.setAttribute("aria-label", chartLabel);
 };
 
 const updateDashboard = () => {
+  applyLanguage();
   updateResponseOutputs();
 
   const revenueText = totalRevenueInput.value.trim();
@@ -290,13 +514,25 @@ const updateDashboard = () => {
   setInvalid(emailResponseRateInput, invalidProspectResponseRate);
 
   if (invalidRevenue) {
-    errors.push("Total revenue must be entered as zero or a positive number.");
+    errors.push(languageSelect.value === "bg"
+      ? "Общите приходи трябва да бъдат нула или положително число."
+      : languageSelect.value === "es"
+        ? "Los ingresos totales deben ser cero o un número positivo."
+        : "Total revenue must be entered as zero or a positive number.");
   }
   if (invalidAverageOrderValue) {
-    errors.push("Average order value must be a positive number.");
+    errors.push(languageSelect.value === "bg"
+      ? "Средната стойност на поръчката трябва да бъде положително число."
+      : languageSelect.value === "es"
+        ? "El valor promedio del pedido debe ser un número positivo."
+        : "Average order value must be a positive number.");
   }
   if (invalidLeadResponseRate || invalidProspectResponseRate) {
-    errors.push("Response rates must be between 1% and 100%.");
+    errors.push(languageSelect.value === "bg"
+      ? "Процентите на отговор трябва да са между 1% и 100%."
+      : languageSelect.value === "es"
+        ? "Las tasas de respuesta deben estar entre 1% y 100%."
+        : "Response rates must be between 1% and 100%.");
   }
 
   const locale = getLocale();
@@ -323,7 +559,11 @@ const updateDashboard = () => {
   const prospects = Math.ceil((leads * 100) / prospectResponseRate);
 
   if (![customers, leads, prospects].every(Number.isSafeInteger)) {
-    calculatorError.textContent = "These values are too large to calculate accurately.";
+    calculatorError.textContent = languageSelect.value === "bg"
+      ? "Тези стойности са твърде големи за точно изчисление."
+      : languageSelect.value === "es"
+        ? "Estos valores son demasiado grandes para calcularlos con precisión."
+        : "These values are too large to calculate accurately.";
     calculatorError.hidden = false;
     clearResults();
     return;
