@@ -655,3 +655,318 @@ amountInputs.forEach((input) => {
 });
 
 updateDashboard();
+
+const initFinancialObjects = () => {
+  const canvas = document.getElementById("financial-object-stage");
+  if (!canvas) return;
+
+  const gl = canvas.getContext("webgl", {
+    alpha: true,
+    antialias: true,
+    premultipliedAlpha: true,
+  });
+  if (!gl) {
+    canvas.hidden = true;
+    return;
+  }
+
+  const vertexShaderSource = `
+    attribute vec3 aPosition;
+    attribute vec3 aNormal;
+    uniform mat4 uMvp;
+    uniform mat4 uModel;
+    varying vec3 vNormal;
+    varying vec3 vWorldPosition;
+
+    void main() {
+      vec4 worldPosition = uModel * vec4(aPosition, 1.0);
+      vWorldPosition = worldPosition.xyz;
+      vNormal = normalize(mat3(uModel) * aNormal);
+      gl_Position = uMvp * vec4(aPosition, 1.0);
+    }
+  `;
+
+  const fragmentShaderSource = `
+    precision mediump float;
+    uniform vec3 uColor;
+    uniform vec3 uLightDirection;
+    varying vec3 vNormal;
+    varying vec3 vWorldPosition;
+
+    void main() {
+      vec3 normal = normalize(vNormal);
+      vec3 light = normalize(uLightDirection);
+      float diffuse = max(dot(normal, light), 0.0);
+      float rim = pow(1.0 - max(dot(normal, normalize(vec3(0.0, 0.0, 1.0))), 0.0), 2.0);
+      vec3 color = uColor * (0.38 + diffuse * 0.62) + rim * uColor * 0.32;
+      gl_FragColor = vec4(color, 0.96);
+    }
+  `;
+
+  const compileShader = (type, source) => {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(shader) || "Unable to compile WebGL shader.");
+    }
+    return shader;
+  };
+
+  const vertexShader = compileShader(gl.VERTEX_SHADER, vertexShaderSource);
+  const fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentShaderSource);
+  const program = gl.createProgram();
+  gl.attachShader(program, vertexShader);
+  gl.attachShader(program, fragmentShader);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    throw new Error(gl.getProgramInfoLog(program) || "Unable to link WebGL program.");
+  }
+
+  gl.useProgram(program);
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+  gl.cullFace(gl.BACK);
+  gl.clearColor(0, 0, 0, 0);
+
+  const positionLocation = gl.getAttribLocation(program, "aPosition");
+  const normalLocation = gl.getAttribLocation(program, "aNormal");
+  const mvpLocation = gl.getUniformLocation(program, "uMvp");
+  const modelLocation = gl.getUniformLocation(program, "uModel");
+  const colorLocation = gl.getUniformLocation(program, "uColor");
+  const lightLocation = gl.getUniformLocation(program, "uLightDirection");
+
+  const mat4Identity = () => [
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    0, 0, 0, 1,
+  ];
+
+  const mat4Multiply = (a, b) => {
+    const out = new Array(16).fill(0);
+    for (let column = 0; column < 4; column += 1) {
+      for (let row = 0; row < 4; row += 1) {
+        out[column * 4 + row] =
+          a[row] * b[column * 4] +
+          a[4 + row] * b[column * 4 + 1] +
+          a[8 + row] * b[column * 4 + 2] +
+          a[12 + row] * b[column * 4 + 3];
+      }
+    }
+    return out;
+  };
+
+  const mat4Perspective = (fieldOfView, aspect, near, far) => {
+    const f = 1 / Math.tan(fieldOfView / 2);
+    const range = 1 / (near - far);
+    return [
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (near + far) * range, -1,
+      0, 0, near * far * range * 2, 0,
+    ];
+  };
+
+  const mat4Translate = (matrix, x, y, z) => mat4Multiply(matrix, [
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    x, y, z, 1,
+  ]);
+
+  const mat4Scale = (matrix, x, y, z) => mat4Multiply(matrix, [
+    x, 0, 0, 0,
+    0, y, 0, 0,
+    0, 0, z, 0,
+    0, 0, 0, 1,
+  ]);
+
+  const mat4RotateX = (matrix, angle) => {
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+    return mat4Multiply(matrix, [
+      1, 0, 0, 0,
+      0, cosine, sine, 0,
+      0, -sine, cosine, 0,
+      0, 0, 0, 1,
+    ]);
+  };
+
+  const mat4RotateY = (matrix, angle) => {
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+    return mat4Multiply(matrix, [
+      cosine, 0, -sine, 0,
+      0, 1, 0, 0,
+      sine, 0, cosine, 0,
+      0, 0, 0, 1,
+    ]);
+  };
+
+  const mat4RotateZ = (matrix, angle) => {
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+    return mat4Multiply(matrix, [
+      cosine, sine, 0, 0,
+      -sine, cosine, 0, 0,
+      0, 0, 1, 0,
+      0, 0, 0, 1,
+    ]);
+  };
+
+  const createCube = () => {
+    const faces = [
+      [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1], [0, 0, 1]],
+      [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1], [0, 0, -1]],
+      [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1], [-1, 0, 0]],
+      [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1], [1, 0, 0]],
+      [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1], [0, 1, 0]],
+      [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1], [0, -1, 0]],
+    ];
+    const positions = [];
+    const normals = [];
+    faces.forEach((face) => {
+      const indices = [0, 1, 2, 0, 2, 3];
+      indices.forEach((index) => {
+        positions.push(...face[index]);
+        normals.push(...face[4]);
+      });
+    });
+    return { positions: new Float32Array(positions), normals: new Float32Array(normals), count: positions.length / 3 };
+  };
+
+  const createTorus = (majorSegments = 24, minorSegments = 8) => {
+    const positions = [];
+    const normals = [];
+    for (let major = 0; major < majorSegments; major += 1) {
+      const majorAngle = (major / majorSegments) * Math.PI * 2;
+      const nextMajorAngle = ((major + 1) / majorSegments) * Math.PI * 2;
+      for (let minor = 0; minor < minorSegments; minor += 1) {
+        const minorAngle = (minor / minorSegments) * Math.PI * 2;
+        const nextMinorAngle = ((minor + 1) / minorSegments) * Math.PI * 2;
+        const point = (u, v) => {
+          const ring = 0.68 + 0.22 * Math.cos(v);
+          return [
+            ring * Math.cos(u),
+            ring * Math.sin(u),
+            0.22 * Math.sin(v),
+          ];
+        };
+        const normal = (u, v) => [
+          Math.cos(u) * Math.cos(v),
+          Math.sin(u) * Math.cos(v),
+          Math.sin(v),
+        ];
+        const quad = [
+          [majorAngle, minorAngle],
+          [nextMajorAngle, minorAngle],
+          [nextMajorAngle, nextMinorAngle],
+          [majorAngle, nextMinorAngle],
+        ];
+        [0, 1, 2, 0, 2, 3].forEach((index) => {
+          const [u, v] = quad[index];
+          positions.push(...point(u, v));
+          normals.push(...normal(u, v));
+        });
+      }
+    }
+    return { positions: new Float32Array(positions), normals: new Float32Array(normals), count: positions.length / 3 };
+  };
+
+  const uploadMesh = (mesh) => {
+    const positionBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.positions, gl.STATIC_DRAW);
+
+    const normalBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.normals, gl.STATIC_DRAW);
+
+    return { positionBuffer, normalBuffer, count: mesh.count };
+  };
+
+  const cube = uploadMesh(createCube());
+  const torus = uploadMesh(createTorus());
+
+  const drawMesh = (mesh, model, color) => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.positionBuffer);
+    gl.enableVertexAttribArray(positionLocation);
+    gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normalBuffer);
+    gl.enableVertexAttribArray(normalLocation);
+    gl.vertexAttribPointer(normalLocation, 3, gl.FLOAT, false, 0, 0);
+
+    gl.uniformMatrix4fv(modelLocation, false, new Float32Array(model));
+    gl.uniformMatrix4fv(mvpLocation, false, new Float32Array(mat4Multiply(projection, model)));
+    gl.uniform3fv(colorLocation, new Float32Array(color));
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+  };
+
+  let projection = mat4Identity();
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const resize = () => {
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.floor(canvas.clientWidth * pixelRatio);
+    const height = Math.floor(canvas.clientHeight * pixelRatio);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    projection = mat4Perspective(
+      Math.PI / 4,
+      canvas.width / Math.max(canvas.height, 1),
+      0.1,
+      100,
+    );
+  };
+
+  window.addEventListener("resize", resize);
+  resize();
+  gl.uniform3fv(lightLocation, new Float32Array([0.45, 0.8, 1.0]));
+
+  const render = (timestamp = 0) => {
+    resize();
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const time = reduceMotion ? 0.8 : timestamp * 0.001;
+
+    let coin = mat4Identity();
+    coin = mat4Translate(coin, -1.05, -0.05, -5.7);
+    coin = mat4RotateY(coin, time * 0.9);
+    coin = mat4RotateZ(coin, -0.18);
+    coin = mat4RotateX(coin, 1.18);
+    coin = mat4Scale(coin, 0.75, 0.75, 0.75);
+    drawMesh(torus, coin, [0.06, 0.74, 0.52]);
+
+    let bars = mat4Identity();
+    bars = mat4Translate(bars, 0.1, -0.36, -5.7);
+    bars = mat4RotateY(bars, time * 0.35);
+    bars = mat4Scale(bars, 0.28, 0.62, 0.28);
+    drawMesh(cube, bars, [0.04, 0.71, 0.83]);
+
+    let barsTwo = mat4Identity();
+    barsTwo = mat4Translate(barsTwo, 0.55, -0.2, -5.68);
+    barsTwo = mat4RotateY(barsTwo, time * 0.35);
+    barsTwo = mat4Scale(barsTwo, 0.28, 0.88, 0.28);
+    drawMesh(cube, barsTwo, [0.61, 0.55, 1.0]);
+
+    let coinTwo = mat4Identity();
+    coinTwo = mat4Translate(coinTwo, 1.15, 0.18, -5.9);
+    coinTwo = mat4RotateY(coinTwo, -time * 0.65);
+    coinTwo = mat4RotateZ(coinTwo, 0.12);
+    coinTwo = mat4RotateX(coinTwo, 1.35);
+    coinTwo = mat4Scale(coinTwo, 0.55, 0.55, 0.55);
+    drawMesh(torus, coinTwo, [0.18, 0.74, 0.63]);
+
+    if (!reduceMotion) {
+      requestAnimationFrame(render);
+    }
+  };
+
+  requestAnimationFrame(render);
+};
+
+initFinancialObjects();
