@@ -161,12 +161,15 @@
               <div class="chart-grid" aria-hidden="true">
                 <span></span><span></span><span></span><span></span><span></span>
               </div>
-              <div class="chart-bars" id="monthlyBars" aria-hidden="true"></div>
+              <div class="chart-bars" id="monthlyBars"></div>
+              <div class="chart-tooltip" id="chart-tooltip" role="tooltip" hidden></div>
             </div>
           </div>
 
           <div class="chart-legend" aria-label="Chart legend">
-            <span><i class="legend-dot legend-dot--primary" aria-hidden="true"></i>Revenue</span>
+            <span><i class="legend-dot legend-dot--primary" aria-hidden="true"></i>Prospects</span>
+            <span><i class="legend-dot legend-dot--muted" aria-hidden="true"></i>Leads</span>
+            <span><i class="legend-dot legend-dot--customers" aria-hidden="true"></i>Customers</span>
           </div>
         </section>
 
@@ -181,25 +184,7 @@
 
           <div class="slider-field">
             <div class="slider-field__heading">
-              <label for="email-response-rate">Email response rate</label>
-              <output id="email-response-output" for="email-response-rate">24%</output>
-            </div>
-            <input
-              id="email-response-rate"
-              name="email-response-rate"
-              type="range"
-              min="1"
-              max="100"
-              value="24"
-            />
-            <div class="slider-field__scale" aria-hidden="true">
-              <span>1%</span><span>100%</span>
-            </div>
-          </div>
-
-          <div class="slider-field">
-            <div class="slider-field__heading">
-              <label for="meeting-response-rate">Meeting conversion rate</label>
+              <label for="meeting-response-rate">Lead Response Rate</label>
               <output id="meeting-response-output" for="meeting-response-rate">18%</output>
             </div>
             <input
@@ -209,6 +194,24 @@
               min="1"
               max="100"
               value="18"
+            />
+            <div class="slider-field__scale" aria-hidden="true">
+              <span>1%</span><span>100%</span>
+            </div>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-field__heading">
+              <label for="email-response-rate">Prospect Response Rate</label>
+              <output id="email-response-output" for="email-response-rate">24%</output>
+            </div>
+            <input
+              id="email-response-rate"
+              name="email-response-rate"
+              type="range"
+              min="1"
+              max="100"
+              value="24"
             />
             <div class="slider-field__scale" aria-hidden="true">
               <span>1%</span><span>100%</span>
