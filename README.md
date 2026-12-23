@@ -10,7 +10,7 @@ No build step, package installation, or server is required. Open `index.html` in
 
 1. Choose a language and currency for number and currency formatting.
 2. Enter total revenue and average order value.
-3. Adjust the email response and meeting conversion sliders.
+3. Adjust the Prospect Response Rate and Lead Response Rate sliders.
 4. Review the projected prospects, leads, customers, and six-month chart as the values update.
 
 Campaign dates are present as configuration inputs but do not currently affect the forecast.
@@ -25,13 +25,13 @@ Leads     = ceil(Customers * 100 / Lead Response Rate)
 Prospects = ceil(Leads * 100 / Prospect Response Rate)
 ```
 
-In the interface, **Meeting conversion rate** is used as the Lead Response Rate, and **Email response rate** is used as the Prospect Response Rate. Both rates must be between 1% and 100%. Revenue may be zero; average order value must be greater than zero.
+Both response rates must be between 1% and 100%. Revenue may be zero; average order value must be greater than zero.
 
 The progress bars show the funnel relationship: prospects are the full pipeline, leads are shown as a share of prospects, and customers as a share of leads.
 
 ### Six-month chart
 
-The chart distributes total revenue across January–June using a fixed illustrative profile with weights `0.72, 0.84, 0.78, 1.05, 1.18, 1.43`, then normalizes the weights so the monthly amounts add up to total revenue. These values are a visualization profile, not historical campaign data.
+The chart displays Prospects, Leads, and Customers across January–June using a fixed illustrative monthly profile with weights `0.72, 0.84, 0.78, 1.05, 1.18, 1.43`. It normalizes the weights for each metric so the monthly amounts represent the funnel totals. Hovering or focusing a bar shows the exact month, metric, and value. These values are a visualization profile, not historical campaign data.
 
 ## Project files
 
