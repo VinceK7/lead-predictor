@@ -21,6 +21,7 @@ const amountInputs = [totalRevenueInput, averageOrderValueInput];
 const monthlyBars = requiredElement("monthlyBars");
 const chartContainer = document.querySelector(".chart-container");
 const chartYAxisLabels = document.querySelectorAll(".chart-y-axis span");
+const chartTooltip = requiredElement("chart-tooltip");
 
 if (!chartContainer || chartYAxisLabels.length !== 5) {
   throw new Error("NexusLead Pro requires a chart container with five y-axis labels.");
@@ -55,10 +56,13 @@ const translations = {
     sixMonthBreakdown: "6-month breakdown",
     lastSixMonths: "Last 6 months",
     revenue: "Revenue",
+    monthlyProspects: "Monthly prospects",
+    monthlyLeads: "Monthly leads",
+    monthlyCustomers: "Monthly customers",
     fineTune: "Fine-tune your forecast",
     responseRates: "Response rates",
-    emailResponse: "Email response rate",
-    meetingConversion: "Meeting conversion rate",
+    prospectResponseRate: "Prospect Response Rate",
+    leadResponseRate: "Lead Response Rate",
     atGlance: "At a glance",
     pipelineMetrics: "Pipeline metrics",
     projectedFunnel: "Your projected campaign funnel",
@@ -92,10 +96,13 @@ const translations = {
     sixMonthBreakdown: "Разбивка за 6 месеца",
     lastSixMonths: "Последните 6 месеца",
     revenue: "Приходи",
+    monthlyProspects: "Месечни потенциални клиенти",
+    monthlyLeads: "Месечни лийдове",
+    monthlyCustomers: "Месечни клиенти",
     fineTune: "Настройте прогнозата си",
     responseRates: "Процент на отговор",
-    emailResponse: "Процент отговор на имейл",
-    meetingConversion: "Конверсия към среща",
+    prospectResponseRate: "Процент на отговор от потенциални клиенти",
+    leadResponseRate: "Процент на отговор от лийдове",
     atGlance: "Накратко",
     pipelineMetrics: "Метрики на pipeline",
     projectedFunnel: "Вашата прогнозна sales funnel",
@@ -129,10 +136,13 @@ const translations = {
     sixMonthBreakdown: "Desglose de 6 meses",
     lastSixMonths: "Últimos 6 meses",
     revenue: "Ingresos",
+    monthlyProspects: "Prospectos mensuales",
+    monthlyLeads: "Clientes potenciales mensuales",
+    monthlyCustomers: "Clientes mensuales",
     fineTune: "Ajusta tu pronóstico",
     responseRates: "Tasas de respuesta",
-    emailResponse: "Tasa de respuesta por correo",
-    meetingConversion: "Conversión a reuniones",
+    prospectResponseRate: "Tasa de respuesta de prospectos",
+    leadResponseRate: "Tasa de respuesta de leads",
     atGlance: "De un vistazo",
     pipelineMetrics: "Métricas del pipeline",
     projectedFunnel: "Tu embudo de campaña proyectado",
@@ -166,10 +176,13 @@ const translations = {
     sixMonthBreakdown: "6か月の内訳",
     lastSixMonths: "過去6か月",
     revenue: "売上",
+    monthlyProspects: "月別の見込み客",
+    monthlyLeads: "月別のリード",
+    monthlyCustomers: "月別の顧客",
     fineTune: "予測を調整",
     responseRates: "反応率",
-    emailResponse: "メール反応率",
-    meetingConversion: "商談成立率",
+    prospectResponseRate: "見込み客の応答率",
+    leadResponseRate: "リードの応答率",
     atGlance: "概要",
     pipelineMetrics: "パイプライン指標",
     projectedFunnel: "予測されたキャンペーンファネル",
@@ -206,11 +219,13 @@ const textBySelector = {
     ".breakdown-card .eyebrow": "campaignPerformance",
     "#breakdown-title": "sixMonthBreakdown",
     ".breakdown-card .button--secondary": "lastSixMonths",
-    ".chart-legend > span": "revenue",
+    ".chart-legend > span:nth-child(1)": "prospects",
+    ".chart-legend > span:nth-child(2)": "leads",
+    ".chart-legend > span:nth-child(3)": "customers",
     ".response-card .eyebrow": "fineTune",
     "#response-title": "responseRates",
-    'label[for="email-response-rate"]': "emailResponse",
-    'label[for="meeting-response-rate"]': "meetingConversion",
+    'label[for="email-response-rate"]': "prospectResponseRate",
+    'label[for="meeting-response-rate"]': "leadResponseRate",
     ".sidebar--metrics .eyebrow": "atGlance",
     "#metrics-title": "pipelineMetrics",
     ".sidebar__description": "projectedFunnel",
@@ -266,7 +281,7 @@ const applyLanguage = () => {
         element.insertBefore(document.createTextNode(copy[key]), arrow);
         return;
       }
-      if (selector === ".chart-legend > span") {
+      if (selector.startsWith(".chart-legend > span")) {
         const dot = element.querySelector("i");
         element.textContent = "";
         if (dot) element.append(dot);
@@ -414,6 +429,7 @@ const clearResults = () => {
     metric.progressLabel.textContent = "—";
   });
   monthlyBars.replaceChildren();
+  chartTooltip.hidden = true;
   chartYAxisLabels.forEach((label) => {
     label.textContent = "—";
   });
@@ -442,60 +458,90 @@ const niceAxisMaximum = (maximumValue) => {
   return step * magnitude;
 };
 
-const renderMonthlyBreakdown = (totalRevenue, currencyFormatter) => {
+const renderMonthlyBreakdown = (prospects, leads, customers, numberFormatter) => {
   const weightTotal = months.reduce((sum, month) => sum + month.weight, 0);
   const locale = getLocale();
-  const monthlyRevenue = months.map((month, index) => {
+  const monthlyMetrics = months.map((month, index) => {
     const date = new Date(2026, index, 1);
+    const share = month.weight / weightTotal;
     return {
       ...month,
       label: new Intl.DateTimeFormat(locale, { month: "short" }).format(date),
       name: new Intl.DateTimeFormat(locale, { month: "long" }).format(date),
-      revenue: totalRevenue * (month.weight / weightTotal),
+      prospects: prospects * share,
+      leads: leads * share,
+      customers: customers * share,
     };
   });
   const axisMaximum = niceAxisMaximum(
-    Math.max(...monthlyRevenue.map((month) => month.revenue)),
+    Math.max(
+      ...monthlyMetrics.flatMap((month) => [
+        month.prospects,
+        month.leads,
+        month.customers,
+      ]),
+    ),
   );
-  const compactCurrencyFormatter = new Intl.NumberFormat(getLocale(), {
-    style: "currency",
-    currency: currencySelect.value,
-    notation: "compact",
-    maximumFractionDigits: 1,
-  });
 
   chartYAxisLabels.forEach((label, index) => {
     const tickValue = axisMaximum * ((chartYAxisLabels.length - index - 1) / (chartYAxisLabels.length - 1));
-    label.textContent = formatCurrency(
-      compactCurrencyFormatter,
+    label.textContent = formatFiniteNumber(
+      new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }),
       tickValue,
-      currencySelect.value,
     );
   });
 
+  const copy = translations[languageSelect.value] || translations.en;
+  const series = [
+    { key: "prospects", label: copy.prospects, className: "chart-bar--primary" },
+    { key: "leads", label: copy.leads, className: "chart-bar--muted" },
+    { key: "customers", label: copy.customers, className: "chart-bar--customers" },
+  ];
+
+  chartTooltip.hidden = true;
   monthlyBars.replaceChildren();
-  monthlyRevenue.forEach((month) => {
+  monthlyMetrics.forEach((month) => {
     const monthElement = document.createElement("div");
     monthElement.className = "chart-month";
 
     const barGroup = document.createElement("div");
     barGroup.className = "chart-bar-group";
 
-    const bar = document.createElement("span");
-    bar.className = "chart-bar chart-bar--primary";
-    bar.style.setProperty(
-      "--bar-height",
-      `${axisMaximum === 0 ? 0 : (month.revenue / axisMaximum) * 100}%`,
-    );
-    if (month.revenue === 0) {
-      bar.classList.add("is-empty");
-    }
-    bar.title = `${month.name}: ${formatCurrency(
-      currencyFormatter,
-      month.revenue,
-      currencySelect.value,
-    )}`;
-    barGroup.append(bar);
+    series.forEach((metric) => {
+      const value = month[metric.key];
+      const bar = document.createElement("span");
+      bar.className = `chart-bar ${metric.className}`;
+      bar.tabIndex = 0;
+      bar.style.setProperty(
+        "--bar-height",
+        `${axisMaximum === 0 ? 0 : (value / axisMaximum) * 100}%`,
+      );
+      if (value === 0) {
+        bar.classList.add("is-empty");
+      }
+
+      const tooltipText = `${month.name}: ${metric.label} — ${formatFiniteNumber(numberFormatter, value)}`;
+      bar.setAttribute("aria-label", tooltipText);
+      bar.title = tooltipText;
+
+      const showTooltip = () => {
+        const plotRect = chartContainer.querySelector(".chart-plot").getBoundingClientRect();
+        const barRect = bar.getBoundingClientRect();
+        chartTooltip.innerHTML = "";
+        const title = document.createElement("strong");
+        title.textContent = month.name;
+        chartTooltip.append(title, `${metric.label}: ${formatFiniteNumber(numberFormatter, value)}`);
+        chartTooltip.hidden = false;
+        chartTooltip.style.left = `${barRect.left - plotRect.left + barRect.width / 2}px`;
+        chartTooltip.style.top = `${barRect.top - plotRect.top}px`;
+      };
+      bar.addEventListener("mouseenter", showTooltip);
+      bar.addEventListener("focus", showTooltip);
+      bar.addEventListener("mouseleave", () => { chartTooltip.hidden = true; });
+      bar.addEventListener("blur", () => { chartTooltip.hidden = true; });
+
+      barGroup.append(bar);
+    });
 
     const monthLabel = document.createElement("span");
     monthLabel.className = "chart-month__label";
@@ -505,23 +551,20 @@ const renderMonthlyBreakdown = (totalRevenue, currencyFormatter) => {
     monthlyBars.append(monthElement);
   });
 
-  const summary = monthlyRevenue
-    .map(
-      (month) =>
-        `${month.name} ${formatCurrency(
-          currencyFormatter,
-          month.revenue,
-          currencySelect.value,
-        )}`,
+  const summary = monthlyMetrics
+    .map((month) =>
+      `${month.name}: ${copy.prospects} ${formatFiniteNumber(numberFormatter, month.prospects)}, ` +
+      `${copy.leads} ${formatFiniteNumber(numberFormatter, month.leads)}, ` +
+      `${copy.customers} ${formatFiniteNumber(numberFormatter, month.customers)}`,
     )
-    .join(", ");
+    .join("; ");
   const chartLabel = languageSelect.value === "bg"
-    ? `Разбивка на приходите за шест месеца: ${summary}.`
+    ? `Разбивка на метриките за шест месеца: ${summary}.`
     : languageSelect.value === "es"
-      ? `Desglose de ingresos de seis meses: ${summary}.`
+      ? `Desglose de métricas de seis meses: ${summary}.`
       : languageSelect.value === "ja"
-        ? `6か月の売上内訳: ${summary}`
-        : `Six-month revenue breakdown: ${summary}.`;
+        ? `6か月の指標内訳: ${summary}`
+        : `Six-month pipeline metrics breakdown: ${summary}.`;
   chartContainer.setAttribute("aria-label", chartLabel);
 };
 
@@ -638,7 +681,7 @@ const updateDashboard = () => {
     leads > 0 ? (customers / leads) * 100 : 0,
     numberFormatter,
   );
-  renderMonthlyBreakdown(totalRevenue, currencyFormatter);
+  renderMonthlyBreakdown(prospects, leads, customers, numberFormatter);
 };
 
 amountInputs.forEach((input) => {
