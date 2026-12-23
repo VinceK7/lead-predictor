@@ -12,6 +12,8 @@ const totalRevenueInput = requiredElement("total-revenue");
 const averageOrderValueInput = requiredElement("average-order-value");
 const languageSelect = requiredElement("language");
 const currencySelect = requiredElement("currency");
+const startDateInput = requiredElement("start-date");
+const endDateInput = requiredElement("end-date");
 const emailResponseRateInput = requiredElement("email-response-rate");
 const meetingResponseRateInput = requiredElement("meeting-response-rate");
 const emailResponseOutput = requiredElement("email-response-output");
@@ -43,14 +45,15 @@ const translations = {
     campaignDates: "Campaign dates",
     startDate: "Start date",
     endDate: "End date",
+    dateRangeRequired: "Select both a start and end date.",
+    dateRangeOrder: "The end date must be on or after the start date.",
     totalRevenue: "Total revenue",
     averageOrderValue: "Average order value",
     forecastReady: "Forecast ready to update",
     openAccountMenu: "Open account menu",
     forecast: "Forecast",
     campaignOverview: "Campaign overview",
-    campaignTitle: "Q3 Growth Campaign",
-    campaignSubtitle: "Your pipeline forecast, shaped around the numbers that matter.",
+    campaignTitle: "Campaign",
     newCampaign: "New campaign",
     campaignPerformance: "Campaign performance",
     sixMonthBreakdown: "6-month breakdown",
@@ -83,14 +86,15 @@ const translations = {
     campaignDates: "Дати на кампанията",
     startDate: "Начална дата",
     endDate: "Крайна дата",
+    dateRangeRequired: "Изберете начална и крайна дата.",
+    dateRangeOrder: "Крайната дата трябва да е след или на началната дата.",
     totalRevenue: "Общи приходи",
     averageOrderValue: "Средна стойност на поръчката",
     forecastReady: "Прогнозата е готова за актуализиране",
     openAccountMenu: "Отвори менюто на профила",
     forecast: "Прогноза",
     campaignOverview: "Преглед на кампанията",
-    campaignTitle: "Кампания за растеж Q3",
-    campaignSubtitle: "Прогнозата за вашия pipeline, базирана на най-важните числа.",
+    campaignTitle: "Кампания",
     newCampaign: "Нова кампания",
     campaignPerformance: "Представяне на кампанията",
     sixMonthBreakdown: "Разбивка за 6 месеца",
@@ -123,14 +127,15 @@ const translations = {
     campaignDates: "Fechas de la campaña",
     startDate: "Fecha de inicio",
     endDate: "Fecha de finalización",
+    dateRangeRequired: "Selecciona una fecha de inicio y una de finalización.",
+    dateRangeOrder: "La fecha de finalización debe ser igual o posterior a la fecha de inicio.",
     totalRevenue: "Ingresos totales",
     averageOrderValue: "Valor promedio del pedido",
     forecastReady: "Pronóstico listo para actualizar",
     openAccountMenu: "Abrir menú de la cuenta",
     forecast: "Pronóstico",
     campaignOverview: "Resumen de campaña",
-    campaignTitle: "Campaña de crecimiento del Q3",
-    campaignSubtitle: "Tu pronóstico de pipeline basado en las cifras que importan.",
+    campaignTitle: "Campaña",
     newCampaign: "Nueva campaña",
     campaignPerformance: "Rendimiento de campaña",
     sixMonthBreakdown: "Desglose de 6 meses",
@@ -163,14 +168,15 @@ const translations = {
     campaignDates: "キャンペーン期間",
     startDate: "開始日",
     endDate: "終了日",
+    dateRangeRequired: "開始日と終了日の両方を選択してください。",
+    dateRangeOrder: "終了日は開始日以降にしてください。",
     totalRevenue: "総売上",
     averageOrderValue: "平均注文額",
     forecastReady: "予測を更新できます",
     openAccountMenu: "アカウントメニューを開く",
     forecast: "予測",
     campaignOverview: "キャンペーン概要",
-    campaignTitle: "Q3成長キャンペーン",
-    campaignSubtitle: "重要な数値に基づいたパイプライン予測です。",
+    campaignTitle: "キャンペーン",
     newCampaign: "新しいキャンペーン",
     campaignPerformance: "キャンペーンの実績",
     sixMonthBreakdown: "6か月の内訳",
@@ -214,7 +220,6 @@ const textBySelector = {
     ".breadcrumb strong": "forecast",
     ".campaign-header .eyebrow": "campaignOverview",
     "#campaign-title": "campaignTitle",
-    ".campaign-header__subtitle": "campaignSubtitle",
     ".button--primary": "newCampaign",
     ".breakdown-card .eyebrow": "campaignPerformance",
     "#breakdown-title": "sixMonthBreakdown",
@@ -294,6 +299,125 @@ const applyLanguage = () => {
 
   requiredElement("language").setAttribute("aria-label", copy.language);
   document.querySelector(".profile-button").setAttribute("aria-label", copy.openAccountMenu);
+};
+
+const getSelectedDateRange = () => {
+  const startValue = startDateInput.value;
+  const endValue = endDateInput.value;
+
+  if (!startValue && !endValue) {
+    return { range: null, error: null };
+  }
+  if (!startValue || !endValue) {
+    return { range: null, error: "dateRangeRequired" };
+  }
+
+  const start = new Date(`${startValue}T00:00:00`);
+  const end = new Date(`${endValue}T00:00:00`);
+  if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) {
+    return { range: null, error: "dateRangeRequired" };
+  }
+  if (end < start) {
+    return { range: null, error: "dateRangeOrder" };
+  }
+
+  return { range: { start, end }, error: null };
+};
+
+const positionFinancialObjects = () => {
+  const campaignHeader = document.querySelector(".campaign-header");
+  requiredElement("financial-object-stage");
+  const campaignTitle = requiredElement("campaign-title");
+  const campaignEyebrow = document.querySelector(".campaign-header .eyebrow");
+  const newCampaignButton = document.querySelector(".campaign-header .button--primary");
+
+  if (!campaignHeader || !campaignEyebrow || !newCampaignButton) {
+    throw new Error("NexusLead Pro requires a complete campaign header.");
+  }
+
+  campaignHeader.classList.remove("campaign-header--hide-objects");
+  if (window.matchMedia("(max-width: 600px)").matches) {
+    campaignHeader.classList.remove("campaign-header--tight-objects");
+    campaignHeader.style.removeProperty("--financial-objects-left");
+    campaignHeader.style.removeProperty("--financial-objects-width");
+    return;
+  }
+
+  const headerRect = campaignHeader.getBoundingClientRect();
+  const titleRange = document.createRange();
+  titleRange.selectNodeContents(campaignTitle);
+  const titleRight = Math.max(
+    titleRange.getBoundingClientRect().right,
+    campaignEyebrow.getBoundingClientRect().right,
+  );
+  const buttonLeft = newCampaignButton.getBoundingClientRect().left;
+  const gapStart = titleRight - headerRect.left + 16;
+  const gapEnd = buttonLeft - headerRect.left - 16;
+  const gapWidth = gapEnd - gapStart;
+
+  if (gapWidth <= 0) {
+    campaignHeader.classList.remove("campaign-header--tight-objects");
+    campaignHeader.classList.add("campaign-header--hide-objects");
+    return;
+  }
+  if (gapWidth >= 300) {
+    campaignHeader.classList.remove("campaign-header--tight-objects");
+    campaignHeader.style.removeProperty("--financial-objects-left");
+    campaignHeader.style.removeProperty("--financial-objects-width");
+    return;
+  }
+
+  campaignHeader.style.setProperty("--financial-objects-left", `${gapStart}px`);
+  campaignHeader.style.setProperty("--financial-objects-width", `${gapWidth}px`);
+  campaignHeader.classList.add("campaign-header--tight-objects");
+};
+
+window.addEventListener("resize", positionFinancialObjects);
+
+const updateChartPeriodLabels = (range, error) => {
+  const copy = translations[languageSelect.value] || translations.en;
+  const breakdownTitle = requiredElement("breakdown-title");
+  const campaignTitle = requiredElement("campaign-title");
+  const periodLabel = requiredElement("chart-period-label");
+  const arrow = periodLabel.querySelector("span");
+  const monthCount = range
+    ? (range.end.getFullYear() - range.start.getFullYear()) * 12 +
+      range.end.getMonth() - range.start.getMonth() + 1
+    : 6;
+
+  breakdownTitle.textContent = languageSelect.value === "bg"
+    ? `${monthCount}-месечна разбивка`
+    : languageSelect.value === "es"
+      ? `Desglose de ${monthCount} meses`
+      : languageSelect.value === "ja"
+        ? `${monthCount}か月の内訳`
+        : `${monthCount}-month breakdown`;
+  if (error) {
+    campaignTitle.textContent = copy.campaignTitle;
+  } else {
+    const displayedStart = range
+      ? new Date(range.start.getFullYear(), range.start.getMonth(), 1)
+      : new Date(2026, 0, 1);
+    const displayedEnd = range
+      ? new Date(range.end.getFullYear(), range.end.getMonth(), 1)
+      : new Date(2026, 5, 1);
+    const displayedPeriod = new Intl.DateTimeFormat(getLocale(), {
+      month: "short",
+      year: "numeric",
+    }).formatRange(displayedStart, displayedEnd);
+    campaignTitle.textContent = displayedPeriod;
+  }
+  periodLabel.childNodes.forEach((node) => {
+    if (node.nodeType === Node.TEXT_NODE) node.textContent = "";
+  });
+  const label = range
+    ? new Intl.DateTimeFormat(getLocale(), { month: "short", day: "numeric", year: "numeric" })
+      .formatRange(range.start, range.end)
+    : error
+      ? copy[error]
+      : copy.lastSixMonths;
+  periodLabel.insertBefore(document.createTextNode(label), arrow);
+  positionFinancialObjects();
 };
 
 const months = [
@@ -458,21 +582,52 @@ const niceAxisMaximum = (maximumValue) => {
   return step * magnitude;
 };
 
-const renderMonthlyBreakdown = (prospects, leads, customers, numberFormatter) => {
-  const weightTotal = months.reduce((sum, month) => sum + month.weight, 0);
+const renderMonthlyBreakdown = (prospects, leads, customers, numberFormatter, dateRange) => {
   const locale = getLocale();
-  const monthlyMetrics = months.map((month, index) => {
-    const date = new Date(2026, index, 1);
-    const share = month.weight / weightTotal;
-    return {
-      ...month,
-      label: new Intl.DateTimeFormat(locale, { month: "short" }).format(date),
-      name: new Intl.DateTimeFormat(locale, { month: "long" }).format(date),
-      prospects: prospects * share,
-      leads: leads * share,
-      customers: customers * share,
-    };
-  });
+  let monthlyMetrics;
+
+  if (dateRange) {
+    const start = new Date(dateRange.start.getFullYear(), dateRange.start.getMonth(), dateRange.start.getDate());
+    const end = new Date(dateRange.end.getFullYear(), dateRange.end.getMonth(), dateRange.end.getDate());
+    const totalDays = Math.round((end - start) / 86400000) + 1;
+    monthlyMetrics = [];
+
+    for (
+      let monthStart = new Date(start.getFullYear(), start.getMonth(), 1);
+      monthStart <= end;
+      monthStart = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1)
+    ) {
+      const monthEnd = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0);
+      const overlapStart = monthStart < start ? start : monthStart;
+      const overlapEnd = monthEnd > end ? end : monthEnd;
+      const daysInRange = Math.round((overlapEnd - overlapStart) / 86400000) + 1;
+      const date = new Date(monthStart.getFullYear(), monthStart.getMonth(), 1);
+      const share = daysInRange / totalDays;
+
+      monthlyMetrics.push({
+        label: new Intl.DateTimeFormat(locale, { month: "short", year: "2-digit" }).format(date),
+        name: new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(date),
+        prospects: prospects * share,
+        leads: leads * share,
+        customers: customers * share,
+      });
+    }
+  } else {
+    const weightTotal = months.reduce((sum, month) => sum + month.weight, 0);
+    monthlyMetrics = months.map((month, index) => {
+      const date = new Date(2026, index, 1);
+      const share = month.weight / weightTotal;
+      return {
+        ...month,
+        label: new Intl.DateTimeFormat(locale, { month: "short" }).format(date),
+        name: new Intl.DateTimeFormat(locale, { month: "long" }).format(date),
+        prospects: prospects * share,
+        leads: leads * share,
+        customers: customers * share,
+      };
+    });
+  }
+  monthlyBars.style.setProperty("--chart-month-count", monthlyMetrics.length);
   const axisMaximum = niceAxisMaximum(
     Math.max(
       ...monthlyMetrics.flatMap((month) => [
@@ -559,18 +714,20 @@ const renderMonthlyBreakdown = (prospects, leads, customers, numberFormatter) =>
     )
     .join("; ");
   const chartLabel = languageSelect.value === "bg"
-    ? `Разбивка на метриките за шест месеца: ${summary}.`
+    ? `${dateRange ? "Разбивка на метриките за избрания период" : "Разбивка на метриките за шест месеца"}: ${summary}.`
     : languageSelect.value === "es"
-      ? `Desglose de métricas de seis meses: ${summary}.`
+      ? `${dateRange ? "Desglose de métricas del período seleccionado" : "Desglose de métricas de seis meses"}: ${summary}.`
       : languageSelect.value === "ja"
-        ? `6か月の指標内訳: ${summary}`
-        : `Six-month pipeline metrics breakdown: ${summary}.`;
+        ? `${dateRange ? "選択期間の指標内訳" : "6か月の指標内訳"}: ${summary}`
+        : `${dateRange ? "Selected date range pipeline metrics breakdown" : "Six-month pipeline metrics breakdown"}: ${summary}.`;
   chartContainer.setAttribute("aria-label", chartLabel);
 };
 
 const updateDashboard = () => {
   applyLanguage();
   updateResponseOutputs();
+  const { range: dateRange, error: dateError } = getSelectedDateRange();
+  updateChartPeriodLabels(dateRange, dateError);
 
   const revenueText = totalRevenueInput.value.trim();
   const averageOrderValueText = averageOrderValueInput.value.trim();
@@ -597,6 +754,8 @@ const updateDashboard = () => {
   setInvalid(averageOrderValueInput, invalidAverageOrderValue);
   setInvalid(meetingResponseRateInput, invalidLeadResponseRate);
   setInvalid(emailResponseRateInput, invalidProspectResponseRate);
+  setInvalid(startDateInput, Boolean(dateError));
+  setInvalid(endDateInput, Boolean(dateError));
 
   if (invalidRevenue) {
     errors.push(languageSelect.value === "bg"
@@ -624,6 +783,10 @@ const updateDashboard = () => {
         : languageSelect.value === "ja"
           ? "反応率は1%から100%の範囲で指定してください。"
           : "Response rates must be between 1% and 100%.");
+  }
+  if (dateError) {
+    const copy = translations[languageSelect.value] || translations.en;
+    errors.push(copy[dateError]);
   }
 
   const locale = getLocale();
@@ -681,7 +844,7 @@ const updateDashboard = () => {
     leads > 0 ? (customers / leads) * 100 : 0,
     numberFormatter,
   );
-  renderMonthlyBreakdown(prospects, leads, customers, numberFormatter);
+  renderMonthlyBreakdown(prospects, leads, customers, numberFormatter, dateRange);
 };
 
 amountInputs.forEach((input) => {
@@ -695,6 +858,11 @@ amountInputs.forEach((input) => {
 
 [languageSelect, currencySelect].forEach((select) => {
   select.addEventListener("change", updateDashboard);
+});
+
+[startDateInput, endDateInput].forEach((input) => {
+  input.addEventListener("input", updateDashboard);
+  input.addEventListener("change", updateDashboard);
 });
 
 updateDashboard();

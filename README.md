@@ -13,7 +13,7 @@ No build step, package installation, or server is required. Open `index.html` in
 3. Adjust the Prospect Response Rate and Lead Response Rate sliders.
 4. Review the projected prospects, leads, customers, and six-month chart as the values update.
 
-Campaign dates are present as configuration inputs but do not currently affect the forecast.
+Campaign dates are optional. Select both a start and end date to show the matching months in the chart; the forecast is distributed across those months by the number of days in the selected range. The chart heading and campaign title update to match the displayed month count and period. If neither date is selected, the chart shows the default six-month view. A partial or reversed date range is flagged until corrected.
 
 ### Forecast formulas
 
@@ -31,7 +31,7 @@ The progress bars show the funnel relationship: prospects are the full pipeline,
 
 ### Six-month chart
 
-The chart displays Prospects, Leads, and Customers across January–June using a fixed illustrative monthly profile with weights `0.72, 0.84, 0.78, 1.05, 1.18, 1.43`. It normalizes the weights for each metric so the monthly amounts represent the funnel totals. Hovering or focusing a bar shows the exact month, metric, and value. These values are a visualization profile, not historical campaign data.
+With no selected date range, the chart displays Prospects, Leads, and Customers across January–June using a fixed illustrative monthly profile with weights `0.72, 0.84, 0.78, 1.05, 1.18, 1.43`. It normalizes the weights for each metric so the monthly amounts represent the funnel totals. For a selected date range, it shows each month touched by the interval and allocates the manually calculated funnel totals in proportion to the days in that month that fall within the interval. Hovering or focusing a bar shows the exact month, metric, and value. These values are projections, not historical campaign data.
 
 ## Project files
 

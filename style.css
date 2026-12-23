@@ -381,6 +381,16 @@ input[type="number"]::-webkit-outer-spin-button {
   filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.28));
 }
 
+.campaign-header--tight-objects .financial-object-stage {
+  right: auto;
+  left: var(--financial-objects-left);
+  width: var(--financial-objects-width);
+}
+
+.campaign-header--hide-objects .financial-object-stage {
+  visibility: hidden;
+}
+
 .campaign-header .eyebrow {
   color: #54d6a5;
 }
@@ -391,13 +401,6 @@ input[type="number"]::-webkit-outer-spin-button {
   font-weight: 700;
   letter-spacing: -1.3px;
   line-height: 1.18;
-}
-
-.campaign-header__subtitle {
-  margin: 10px 0 0;
-  color: var(--color-text-soft);
-  font-size: 11px;
-  line-height: 1.7;
 }
 
 .button {
@@ -504,7 +507,7 @@ input[type="number"]::-webkit-outer-spin-button {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--chart-month-count, 6), minmax(0, 1fr));
   gap: 9px;
 }
 
